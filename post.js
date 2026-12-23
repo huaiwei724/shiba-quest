@@ -108,9 +108,6 @@ function askAssist(){
  showBox(`<h2 id="modal-title">略過本關</h2><p>略過本關，直接領取${flowerName(current)}？</p><button class="cta" id="skip">領取花材</button><div class="back"><button class="textbutton" data-close>繼續挑戰</button></div>`,"skip");
  $("#skip").onclick=()=>{popup.close();win(true)}
 }
-const memoryArt=new Image();
-memoryArt.fetchPriority="low";
-memoryArt.src="assets/memories.webp";
 function playMemory(i,after){
  flow?.close();
  const life=flow=group(),duration=Memories.lengths[i],notes=Memories.cues(i);
@@ -144,12 +141,12 @@ function playMemory(i,after){
  const draw=Memories.studio(ctx,new URLSearchParams(location.search).get("hanabi"));
  function tick(now){
   if(!life.active||paused)return;
-  if(document.hidden||!memoryArt.complete){prev=null;frame=requestAnimationFrame(tick);return}
+  if(document.hidden){prev=null;frame=requestAnimationFrame(tick);return}
   if(prev!==null&&now-prev<29){frame=requestAnimationFrame(tick);return}
   if(prev!==null)t+=Math.min((now-prev)/1000,.1);
   prev=now;
   if(t>=duration){finish();return}
-  try{draw(i,t,memoryArt,size)}catch(err){console.error(err);finish();return}
+  try{draw(i,t,size)}catch(err){console.error(err);finish();return}
   while(cue<notes.length&&notes[cue][0]<=t){
    const [,hz,len,vol]=notes[cue++];tone(hz,len,0,vol)
   }
