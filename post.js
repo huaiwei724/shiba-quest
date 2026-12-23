@@ -5,16 +5,16 @@ const seasons=[
  {id:"spring",cn:"春",name:"櫻花糖果店",label:"Spring",crop:67,tint:"#ffdadf",hint:"四連變箭頭，方形變螺旋槳。點一下就能發動！",detail:"愛心棋盤有 8 欄、12 列，第一步才開始計時。3 分半內完成 5、16、30 單可各得一星。第 5 單會自動收下洋牡丹，隨時能領花回島或繼續拚星。收集指定顏色，或引爆訂單中的特殊糖。最後 30 秒分數加倍！</p><p>滑動或點兩顆相鄰的糖果交換。同色四顆排成橫線或直線會變成箭頭，柴犬會沿箭頭方向清掉整排。四顆同色排成 2×2 方形會變成螺旋槳，起飛和降落時都會清除中心及上、下、左、右四格。</p><p>箭頭和螺旋槳都沒有顏色，點一下就能發動，也能被其他道具引爆。T、L 形做愛心炸彈，五連做彩球。愛心炸彈也能直接點。</p><p>把彩球滑向愛心炸彈，隨機四分之一的糖果（18 顆）會變成愛心炸彈。也可以先點彩球再點炸彈。彩球加普通糖清同色，加箭頭會將數量最多的一色變成箭頭連鎖發動，雙彩球清全盤。",play:spring},
  {id:"summer",cn:"夏",name:"柴柴海灘賽",label:"Summer",crop:72,tint:"#cfefea",hint:"穿過椰林海灘、螢光森林和夏祭碼頭，跑完兩圈。",detail:"左右拖曳可以自由轉向，放手後會沿著目前的位置跑。往上滑跳過螃蟹，被夾到再跳一次就能甩開。撿滿三顆愛心可衝刺並補一顆球，撞螃蟹會中斷累積。丟網球誘惑對手，經過球或跑完一圈都能補給。電腦用左右鍵或 A、D 轉向，上鍵或 W 跳躍，空白鍵丟球，P 暫停。跑完兩圈即可取得繡球花。",play:race},
  {id:"autumn",cn:"秋",name:"楓葉高爾夫",label:"Autumn",crop:49,tint:"#ffdda7",hint:"往上滑揮桿，帶柴犬打完三洞。",detail:"在球場上按住往上滑，放開就揮桿。滑得越長，球打得越遠。往左上或右上滑可調整方向，滑回起點就能取消。點桿名可為這一桿換桿，下一桿會再依距離和地面自動選桿。−、＋可向左、右微調半度，再往上滑揮桿。</p><p>白點是飛行路線，黃圈是第一落點，藍線是滾動路徑，粉紅圈是停球點。左側小圖放大落地後的路線，箭頭表示側坡往哪邊傾斜。進沙坑會減速，落水或出界加罰一桿，回到原位重打。完成三洞就能取得大理花。電腦也能用方向鍵調整角度與力道，空白鍵揮桿，P 暫停。",play:golf},
- {id:"winter",cn:"冬",name:"柴柴單板滑雪",label:"Winter",crop:56,tint:"#cbe5fc",hint:"踏上單板，滑過粉紅跳台收集空中禮物。",detail:"柴犬會自己往山下滑。左右拖曳自由轉向，放手後就沿著選好的位置滑。跟著粉紅禮物繞過松樹、雪人和石頭。遇到紅白橫桿就往上滑跳過。對準粉紅跳台會自動起飛，沿著弧線接三份金色禮物，也可以穿過另一側的藍圈，拿到能擋一次碰撞的護盾。撞到障礙會短暫減速並中斷連收。連收 8 / 16 份後分數變 2 / 3 倍。粉色禮物 100 分，空中金禮物 300 分。滑到終點就能取得雪松，收集 120 份禮物有兩星，180 份有三星。也能點下方箭頭，或用電腦方向鍵控制，按 P 暫停。",play:ski}
+ {id:"winter",cn:"冬",name:"柴柴單板滑雪",label:"Winter",crop:56,tint:"#cbe5fc",hint:"踏上單板，滑過粉紅跳台收集空中禮物。",detail:`柴犬會自己往山下滑。左右拖曳自由轉向，放手後就沿著選好的位置滑。跟著粉紅禮物繞過松樹、雪人和石頭。遇到紅白橫桿就往上滑跳過。對準粉紅跳台會自動起飛，沿著弧線接三份金色禮物，也可以穿過另一側的藍圈，拿到能擋一次碰撞的護盾。撞到障礙會短暫減速並中斷連收。連收 8 / 16 份後分數變 2 / 3 倍。粉色禮物 100 分，空中金禮物 300 分。滑到終點就能取得雪松，收集 ${Ski.silver} 份禮物有兩星，${Ski.gold} 份有三星。也能點下方箭頭，或用電腦方向鍵控制，按 P 暫停。`,play:ski}
 ];
 // Review links have their own storage. The ordinary gift URL still starts
 // on the island and only unlocks the workshop after collecting four stamps.
 const previewMode=new URLSearchParams(location.search).get("preview");
 const trial=previewMode==="studio"||previewMode==="album";
 const dataKey=trial?"shiba-floral-demo-v3":"shiba-post-v1";
-let progress={stamps:0,prizes:0,sound:true},current=-1,lastStop=-1,flow=null,toastTimer;
+let progress={stamps:0,prizes:0,sound:true},current=-1,returnGate=-1,islandSpot=null,flow=null,toastTimer;
 try{const saved=JSON.parse(localStorage.getItem(dataKey));if(saved){
- progress.stamps=saved.stamps&15;progress.prizes=saved.prizes&63;if(saved.bouquet&&progress.stamps===15)progress.bouquet=saved.bouquet;progress.sound=!!saved.sound;
+ progress.stamps=saved.stamps&15;progress.foundGift=progress.stamps===15&&saved.foundGift===true;progress.prizes=saved.prizes&63;if(saved.bouquet&&progress.stamps===15)progress.bouquet=saved.bouquet;progress.sound=saved.sound!==false;
  for(const key of ["best0","fastest","beachBest","snowPoints","golfBest","best3","skiBest"])if(Number.isFinite(saved[key])&&saved[key]>0)progress[key]=saved[key]
 }}catch{}
 function save(){try{localStorage.setItem(dataKey,JSON.stringify(progress))}catch{}}
@@ -87,7 +87,7 @@ function home(){
  </div></section>`;
 }
 function play(i){
- lastStop=i;
+ returnGate=i;
  const o=seasons[i],l=swapPage(i);
  l.done=false;
  o.play(app,l)
@@ -168,8 +168,8 @@ function win(helped=false,extra="",was=got(current)){
   ${extra?`<h3>${extra}</h3>`:""}<p class="earned">♥　${seasons[i].cn}・${flowerName(i)}　${count} / 4</p>
   ${prizes.length?`<p class="unlocked">花藝桌解鎖　${prizes.join("・")}</p>`:""}
   <button class="filmReplay" id="replayMemory" type="button"><span aria-hidden="true">▶</span> ${helped||reduced?"觀看動畫":"重播動畫"}・${Memories.titles[i]}</button>
-  <button class="cta" data-go="${all()?4:-2}">${all()?"搭配花束":"回小島"}</button>
-  <div class="back">${all()?'<button class="textbutton" data-go="-2">回小島</button>':""}<button class="textbutton" data-go="-1">花材圖鑑</button><button class="textbutton" data-go="${i}">再玩一次</button></div>`,"win",false);
+  <button class="cta" data-go="${all()&&progress.foundGift?4:-2}">${all()&&progress.foundGift?"搭配花束":"回小島"}</button>
+  <div class="back">${all()?progress.foundGift?'<button class="textbutton" data-go="-2">回小島</button>':'<button class="textbutton" data-go="4">搭配花束</button>':""}<button class="textbutton" data-go="-1">花材圖鑑</button><button class="textbutton" data-go="${i}">再玩一次</button></div>`,"win",false);
   $("#replayMemory").onclick=()=>playMemory(i,score)
  }
  if(helped||reduced)score();else playMemory(i,score)
@@ -193,28 +193,69 @@ document.addEventListener("click",e=>{
 });
 $("#brand").onclick=()=>{if(current===-2)home();else island()};
 $("#help").onclick=help;
-popup.addEventListener("cancel",e=>{if(popup.dataset.kind==="cinema"){e.preventDefault();$("#memorySkip").click();return}if(["win","empty"].includes(popup.dataset.kind)){e.preventDefault();island()}});
-popup.addEventListener("click",e=>{if(e.target===popup&&!["win","empty","cinema"].includes(popup.dataset.kind))popup.close()});
-let audio=null,beat=0;
+popup.addEventListener("cancel",e=>{if(popup.dataset.kind==="present"){e.preventDefault();return}if(popup.dataset.kind==="cinema"){e.preventDefault();$("#memorySkip").click();return}if(["win","empty"].includes(popup.dataset.kind)){e.preventDefault();island()}});
+popup.addEventListener("click",e=>{if(e.target===popup&&!["win","empty","cinema","present"].includes(popup.dataset.kind))popup.close()});
+let audio=null,mix=null,beat=0,announced=false;
+const audible=()=>progress.sound&&audio?.state==="running";
 function tone(hz,len=.34,delay=0,gain=.043){
  if(!audio||!progress.sound||document.hidden||audio.state!=="running")return;
  const t=audio.currentTime+delay,osc=audio.createOscillator(),vol=audio.createGain();
  osc.frequency.value=hz;osc.type="sine";vol.gain.setValueAtTime(.0001,t);
  vol.gain.exponentialRampToValueAtTime(gain,t+.014);vol.gain.exponentialRampToValueAtTime(.0001,t+len);
- osc.connect(vol);vol.connect(audio.destination);osc.start(t);osc.stop(t+len+.025)
+ osc.connect(vol);vol.connect(mix);osc.start(t);osc.stop(t+len+.025)
 }
 function chord(notes,d=.12){notes.forEach((f,i)=>tone(f,.69,d*i))}
-function unlock(){if(!progress.sound)return;try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{})}catch{}}
-function soundUI(){music.setAttribute("aria-label",progress.sound?"關閉音樂":"開啟音樂");music.setAttribute("aria-pressed",String(progress.sound));music.innerHTML=svg(24,24,`<path d="M9 17V6L20 3V15M9 10L20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="16" rx="3" ry="2.5" fill="currentColor"/>${progress.sound?"":'<path d="M2 3L22 22" stroke="currentColor"/>'}`)}
-document.addEventListener("pointerdown",unlock,{passive:true});
-document.addEventListener("keydown",unlock);
-music.onclick=()=>{progress.sound=!progress.sound;save();soundUI();if(progress.sound){unlock();chord([587,784])}else audio?.suspend().catch(()=>{})};
+function audioChanged(){
+ soundUI();
+ if(audible()&&!announced&&!document.hidden){
+  announced=true;chord([587,784],.095)
+ }
+}
+function unlock(event){
+ if(!progress.sound||document.hidden||audible())return;
+ if(event?.target?.closest?.("#music,#springMusic"))return;
+ try{
+  if(!audio||audio.state==="closed"){
+   // Mobile Safari can keep an ambient Web Audio session silent. Ask for
+   // media playback only after an interaction, with the sound button on.
+   if(!event)return;
+   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}
+   const Audio=window.AudioContext||window.webkitAudioContext;
+   if(!Audio)return;
+   audio=new Audio();
+   mix=audio.createGain();mix.gain.value=1.48;
+   mix.connect(audio.destination);
+   audio.onstatechange=audioChanged;
+   // Start a source synchronously inside the gesture as required by WebKit.
+   const start=audio.createBufferSource();
+   start.buffer=audio.createBuffer(1,1,audio.sampleRate);start.connect(mix);start.start(0)
+  }
+  if(audio.state!=="running"){
+   audio.resume().then(audioChanged).catch(soundUI)
+  }else audioChanged()
+ }catch{soundUI()}
+}
+function soundUI(){const on=audible();music.setAttribute("aria-label",on?"關閉音樂":"開啟音樂");music.setAttribute("aria-pressed",String(on));music.innerHTML=svg(24,24,`<path d="M9 17V6L20 3V15M9 10L20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="16" rx="3" ry="2.5" fill="currentColor"/>${on?"":'<path d="M2 3L22 22" stroke="currentColor"/>'}`);
+ document.dispatchEvent(new Event("soundchange"))
+}
+// A touch pointerdown alone does not count as activation in mobile Safari.
+for(const event of ["pointerdown","pointerup","touchend","click","keydown"]){
+ document.addEventListener(event,unlock,{capture:true,passive:true})
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)unlock()});
+window.addEventListener("pageshow",()=>unlock());
+window.addEventListener("focus",()=>unlock());
+music.onclick=()=>{
+ progress.sound=!audible();announced=false;save();
+ if(progress.sound)unlock({});else audio?.suspend().catch(()=>{});
+ soundUI()
+};
 const melody=[76,0,79,0,83,81,79,0,74,0,76,79,78,0,74,0,72,0,76,0,79,0,83,81,79,0,78,74,76,0,0,0];
 const freq=n=>440*Math.pow(2,(n-69)/12);
 setInterval(()=>{
  if(!audio||!progress.sound||document.hidden||popup.open)return;
- const n=melody[beat%melody.length];if(n)tone(freq(n),1.25,0,.012);
- if(beat%4===0)tone(freq([48,55,50,55,48,52,50,55][beat/4%8]),1.6,0,.021);beat++
+ const n=melody[beat%melody.length];if(n)tone(freq(n),1.3,0,.032);
+ if(beat%4===0)tone(freq([48,55,50,55,48,52,50,55][beat/4%8]),1.55,0,.032);beat++
 },410);
 soundUI();
 if(trial){

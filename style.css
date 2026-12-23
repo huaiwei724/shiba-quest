@@ -505,10 +505,12 @@ body:is([data-scene=letter],[data-scene=spring]) header{display:none}
 #styling h3,.pinSection h3{font:700 1.36rem/1.45 var(--hand);margin:3px 0 9px}
 #styling .inkRow+h3{border-top:1px dashed #e0c8bb;padding-top:12px;margin-top:10px}
 .vessels,.arrangements{gap:7px;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+.arrangements{grid-template-columns:repeat(4,minmax(0,1fr))}
+.arrangements button{font-size:clamp(12px,3.41vw,14px)}
 .vessels button{font-size:.94rem;background:#f7e9de}
 .inkRow{gap:7px;margin-bottom:6px;font-size:.91rem}
 .inkRow .chips{grid-template-columns:repeat(9,minmax(0,1fr));flex:1}
-.arrangements button span{width:100%;aspect-ratio:1;background:url(assets/arrangements.webp) no-repeat;background-size:300% 100%}
+.arrangements button span{width:100%;aspect-ratio:1;background:url(assets/arrangements.webp) no-repeat;background-size:400% 100%}
 #completed{text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100%;height:100%;overflow:auto;padding:13px var(--side) max(16px,env(safe-area-inset-bottom));gap:14px}
 #completed .holiday{font-size:clamp(1.46rem,2.12vw,2.1rem)}
 #completed h2{font:700 1.98rem/1.25 var(--hand)}
@@ -817,3 +819,20 @@ dialog[data-kind=card] h2.visuallyHidden{position:absolute;margin:0;width:1px;he
 [data-scene="island"] #rotateTip{top:18.4%}
 [data-scene="autumn"] #rotateTip{top:14%}
 @media(orientation:landscape){#rotateTip{display:none}}
+
+/* Keep steering and jump controls usable during a long press on iOS. */
+:is(.seaRace,.skiRun,.archipelago,.candyPlay,.golfGame),button,button *{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
+}
+:is(.raceKeys,.skiPad) button *{pointer-events:none}
+
+#treePath{color:#fff7cf;background:#176457;box-shadow:0 4px #0e403b;white-space:nowrap}
+.mapFoot #goNear:not([hidden]) + #treePath{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%)}
+#popup[data-kind=present]{background:#1b2547;color:#fff0d0;border:2px solid #edc885;width:min(88vw,350px)}
+#popup[data-kind=present] .modal{background:transparent;padding:24px 16px 28px;text-align:center}
+.presentArt{width:min(65%,24vh);margin:0 auto 14px}
+.presentArt svg{display:block;width:100%;overflow:visible}
+#popup[data-kind=present] h2{font:700 clamp(24px,5vmin,34px)/1.4 var(--hand);color:#ffe4ab;letter-spacing:.05em;margin:0 auto 20px}
+#keepGift{color:#6e3036;background:linear-gradient(#ffe8ab,#efbd72);box-shadow:0 4px #985437;min-width:58%}
+@media(prefers-reduced-motion:no-preference){.presentArt svg{animation:uncover .7s both cubic-bezier(.2,.8,.26,1.5)}}
+@keyframes uncover{from{transform:translateY(18px) scale(.56) rotate(-9deg);opacity:.3}to{transform:translateY(0) scale(1);opacity:1}}

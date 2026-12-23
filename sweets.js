@@ -420,8 +420,8 @@ const SugarView=(()=>{
    }
    if(kind==="fall"&&fx.changed.has(i)){
     const rows=fx.changed.get(i),duration=fx.ms||290;
-    const delay=reduced?0:((i%Sweet.N)*5%Sweet.N)*3.5;
-    const u=clamp((duration*p-delay)/(118+58*Math.sqrt(rows)),0,1);
+    const delay=reduced?0:((i%Sweet.N)*5%Sweet.N)*4.2;
+    const u=clamp((duration*p-delay)/Sweet.dropTime(rows),0,1);
     // Gravity through the first 72%, then a short damped contact and rebound.
     if(reduced)y-=rows*cell*(1-p);
     else if(u<.72){
@@ -434,6 +434,15 @@ const SugarView=(()=>{
     }
    }
    if(kind==="clear"){
+    if(result.armed.has(i)&&!reduced){
+     const contact=fx.sweep?.get(i)??.26;
+     const charge=clamp((p-contact+.09)*3.6,0,1);
+     if(charge>0){
+      disc(c,x,y,cell*(.41+.1*charge),"#fffdb4");
+      size*=1+.14*charge;
+      rot=.11*charge*Math.sin(p*20)
+     }
+    }
     if(result.fired.get(i)===Sweet.PROP){
      if(!reduced){size*=1+.12*p;rot=p*p*PI*2}
     }else if(result.clear.has(i)){

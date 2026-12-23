@@ -2,7 +2,7 @@
 // Three connected descents. Distances and jump heights are in metres.
 const Ski=(()=>{
  const {T,PI,tau,sin,cos,clamp,add,makeGroup,rnd}=ShibaWorld;
- const LEG=960,END=LEG*3,FLIGHT=.98;
+ const LEG=640,END=LEG*3,FLIGHT=.98,silver=80,gold=120;
  const names=["初雪松林","極光冰湖","星光小鎮"];
  const bend=d=>6.32*sin(d*.027)+3.2*sin(d*.052);
  const snow=d=>-.132*d+1.184*sin(.039*d)+.349*sin(.104*d);
@@ -12,7 +12,7 @@ const Ski=(()=>{
  const clock=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
  const RUNUP=8,LIP=1.63,HANG=1.39,HALF=1.55;
  const gaps=[40,32,26];
- const ramps=[[[3,.38],[9,2.41],[18,-2.18]],[[3,-.9],[12,2.2],[15,-2.44],[24,1.73]],[[3,-1.56],[12,1.47],[18,-2.29],[24,2.42],[30,-1.08]]]
+ const ramps=[[[3,.38],[8,2.41],[13,-2.18]],[[3,-.9],[7,2.2],[11,-2.44],[15,1.73]],[[3,-1.56],[7,1.47],[11,-2.29],[15,2.42],[19,-1.08]]]
   .flatMap((rows,s)=>rows.map(([row,x])=>({m:s*LEG+36+row*gaps[s],x})));
  const rise=u=>LIP*u*u;
  const arc=(u,h)=>h*(1-u)+11.48*u*(1-u);
@@ -283,12 +283,12 @@ const Ski=(()=>{
  }
 
  function pistes(b,m){
-  const phase=zone(m),rand=rnd(154+m);
+  const rand=rnd(154+m);
   // Mesh strips stitch at their shared distances, including bends and rollers.
   for(let d=m;d<m+48;d+=2){
    const point=(side,y=0,off=0)=>[bend(d+off)+side,snow(d+off)+y,-d-off];
    const band=(a,c,l,r=l,col)=>b.face([point(a,l),point(c,r),point(c,r,2),point(a,l,2)],col);
-   const lake=phase===1;
+   const phase=zone(d),lake=phase===1;
    band(-4.93,4.93,0,0,(d%6?[0xf3f8ff,0xdef5ff,0xf4f3ff]:[0xeff6ff,0xd8f2fe,0xeef0ff])[phase]);
    for(const side of [-1,1]){
     band(4.83*side,5.15*side,.012,.035,d%4?0xf65477:0xfff7f4);
@@ -612,7 +612,7 @@ const Ski=(()=>{
   resize(w,h);
   return {scene,cam,resize,sync}
  }
- return {start,step,leap,create,names,END,LEG,clock,ramps}
+ return {start,step,leap,create,names,END,LEG,clock,ramps,silver,gold}
 })();
 
 function ski(field,life){
@@ -644,11 +644,11 @@ function ski(field,life){
   </div>
   <div class="skiStart">
    <button class="cta" id="startSki">${giftIcon}出發撿禮物</button>
-   <p>${progress.snowPoints?"最高 "+progress.snowPoints.toLocaleString()+" 分　·　":""}全程 2,880 公尺　·　約 3 分半<br><strong>滑到終點拿雪松，收集禮物拚星星</strong></p>
+   <p>${progress.snowPoints?"最高 "+progress.snowPoints.toLocaleString()+" 分　·　":""}全程 ${Ski.END.toLocaleString('en-US')} 公尺　·　約 2 分 20 秒<br><strong>滑到終點拿雪松，收集禮物拚星星</strong></p>
   </div>
-  <div class="skiSack">${giftIcon}<b id="skiScore">0</b><small id="skiNext">/ 120 ★★</small></div>
+  <div class="skiSack">${giftIcon}<b id="skiScore">0</b><small id="skiNext">/ ${Ski.silver} ★★</small></div>
   <div class="skiTrip">
-   <div><span id="skiPlace">${Ski.names[0]}</span><span id="skiLeft">還有 2,880 m</span></div>
+   <div><span id="skiPlace">${Ski.names[0]}</span><span id="skiLeft">還有 ${Ski.END.toLocaleString('en-US')} m</span></div>
    <div class="skiBar"><i></i></div><span id="snowMission">${missionText(3)}</span>
   </div>
   <div class="skiStats" hidden><span id="skiPoints">0 分</span><span id="skiChain"></span><span hidden id="guard">✚ 護盾</span></div>
@@ -676,7 +676,7 @@ function ski(field,life){
  function pause(){
   if(!r.active||popup.open)return;
   stopInput();
-  showBox(`<h2 id="modal-title">雪道休息站</h2><p>${Ski.names[r.section]}　·　${Ski.clock(r.t)}<br>已收集 ${r.gifts} 份禮物，還有 ${Math.ceil(Ski.END-r.m)} 公尺。<br>到終點拿雪松・120 份兩星・180 份三星</p>
+  showBox(`<h2 id="modal-title">雪道休息站</h2><p>${Ski.names[r.section]}　·　${Ski.clock(r.t)}<br>已收集 ${r.gifts} 份禮物，還有 ${Math.ceil(Ski.END-r.m)} 公尺。<br>到終點拿雪松・${Ski.silver} 份兩星・${Ski.gold} 份三星</p>
    <button id="resumeSki" class="cta" data-close>繼續滑雪</button>
    <div class="back"><button class="textbutton" data-go="3">重新開始</button><button class="textbutton" data-go="-2">回小島</button></div>
    <div class="back"><button class="textbutton" id="skiAssist">略過本關</button></div>`,"pause");
@@ -709,7 +709,7 @@ function ski(field,life){
    case "save":say("護盾擋下了！",.87,"gold");chord([988,697]);break;
    case "gift":case "air":{
     score.textContent=r.gifts;
-    $("#skiNext").textContent=r.gifts<120?"/ 120 ★★":r.gifts<180?"/ 180 ★★★":"★★★";
+    $("#skiNext").textContent=r.gifts<Ski.silver?`/ ${Ski.silver} ★★`:r.gifts<Ski.gold?`/ ${Ski.gold} ★★★`:"★★★";
     if(!reduced)score.animate?.([{transform:"scale(1.42)",color:"#ff8433"},{transform:"scale(1)"}],{duration:215});
     if(kind==="air"){if(!r.takeoff)say("金色禮物 +1",.7,"gold");chord([784,1047,1319],.065)}
     else tone([659,784,880,988,1047,1319][(r.gifts-1)%6],.28,0,.03);
@@ -730,7 +730,7 @@ function ski(field,life){
   challenge(kind)
  }
  function award(){
-  const best=progress.snowPoints||0,stars=r.gifts>=180?"★★★":r.gifts>=120?"★★":"★";
+  const best=progress.snowPoints||0,stars=r.gifts>=Ski.gold?"★★★":r.gifts>=Ski.silver?"★★":"★";
   progress.skiBest=Math.max(progress.skiBest||0,r.gifts);progress.snowPoints=Math.max(best,r.points);
   win(false,`${stars}　禮物 ${r.gifts} / ${r.available}<br>跳台 ${r.ramps} / ${Ski.ramps.length}　·　${Ski.clock(r.t)}<br>${r.points.toLocaleString()} 分　最高連收 ${r.bestRun}${best&&r.points>best?"<br>刷新個人紀錄！":""}`)
  }

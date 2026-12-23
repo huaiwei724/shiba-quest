@@ -429,8 +429,39 @@ const Island=(()=>{
   put(.16,.432,1.165,snowman,.487,.691,-.237);
   const snowboard=add(scene,ShibaWorld.snowboard,.16*X+.722,.867,.432*Z+.356);
   snowboard.scale.setScalar(.542);snowboard.rotation.set(1.33,-.196,1.517,"YXZ");
-  for(const [x,z,k,c] of [[.351,.233,.861,0xec3b67],[.553,.264,.876,0x159fae],[.588,.266,.552,0xfa7691],[.663,.477,.593,0x43bbae],[.282,.696,.647,0xff739f]]){
-   gift(b,x*X,z*Z,k,c);shadow(x*X,z*Z,.936*k,shade[3]);block(x*X,z*Z,.553*k)
+  // Lanterns in the snow leave the base of the star-topped fir empty.
+  for(const [u,v,k] of [[.579,.257,.88],[.615,.26,.56],[.659,.487,.79],[.291,.692,.81]]){
+   const x=u*X,z=v*Z;
+   shadow(x,z,.58*k,shade[3]);block(x,z,.39*k);
+   b.cyl(x,.12*k,z,.34*k,.29*k,.22*k,0x246577,8);
+   b.cyl(x,.55*k,z,.225*k,.265*k,.64*k,0xffd669,8);
+   for(let j=0;j<4;j++){
+    const a=j*PI/2+.68;
+    b.cyl(x+.25*k*cos(a),.55*k,z+.25*k*sin(a),.035*k,.032*k,.68*k,0x31606a,5)
+   }
+   b.cyl(x,.97*k,z,.39*k,.073*k,.33*k,0xd03e50,8);
+   b.cyl(x,1.06*k,z,.32*k,.052*k,.25*k,0xfff5e8,8);
+   b.ell(x,1.21*k,z,.092*k,.092*k,.092*k,0xe9a943,0,0,0,6)
+  }
+  if(m.festive){
+   const x=.453*X-1.53,z=.217*Z+.99;
+   m.parcel={x,z,approach:[x-.46,z+1.19]};
+   block(x,z,.91);shadow(x,z,1.19,shade[3]);
+   const parcel=add(scene,p=>gift(p,0,0,1.29,0xe63557),x,.06,z);
+   parcel.rotation.y=-.26;
+   for(let i=0;i<6;i++){
+    const a=i*2.39,star=add(scene,p=>{
+     p.ell(0,0,0,.053,.217,.06,0xffbc2b,0,0,0,5);
+     p.ell(0,0,0,.17,.05,.06,0xffe34e,0,0,0,5)
+    },x+1.06*cos(a),1.26+.54*sin(i*16),z+.53*sin(a));
+    motion.push(t=>{star.scale.setScalar(.14+.96*(.5+.5*sin(4.4*t+a)));star.position.y=1.24+.78*sin(t*1.65+a)})
+   }
+   motion.push(t=>{
+    const pop=m.parcel.arrival==null?0:sin(PI*clamp((t-m.parcel.arrival)/.54,0,1));
+    parcel.position.y=.08+.09*(1+sin(3*t))+.57*pop;
+    parcel.rotation.y=-.26+.081*sin(2*t)+.4*pop;
+    parcel.scale.setScalar(1+.14*pop)
+   })
   }
   fence(b,.319*X,.765*Z,6,.431,0xfffafe);
   for(let j=0;j<35;j++){
@@ -598,14 +629,14 @@ const Island=(()=>{
    })
   }
  }
- function build(w,h){
+ function build(w,h,festive=false){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(),rand=rnd(1245);
   const dims=islandSize(w,h),{X,Z,H,ratio,portrait}=dims;
   cam.left=-H*ratio/2;cam.right=-cam.left;cam.top=H/2;cam.bottom=-H/2;cam.near=.1;cam.far=160;
   cam.position.set(0,41,31);cam.lookAt(0,0,0);
   const sites=[[-.443*X,-.315*Z],[.443*X,-.315*Z],[-.443*X,.443*Z],[.443*X,.443*Z]];
   const obstacles=[],block=(x,z,r)=>obstacles.push([x,z,r*r]);
-  const m={scene,cam,X,Z,sites,block,rand,motion:[],...dims};
+  const m={scene,cam,X,Z,sites,block,rand,festive,motion:[],...dims};
   add(scene,b=>{terrain(m,b);brook(m,b);square(m,b);sea(m,b)});
   add(scene,b=>decorate(m,b));koi(m);atmosphere(m);
   const player=shiba(scene);m.player=player;
@@ -639,8 +670,10 @@ const Island=(()=>{
 })();
 
 function island(){
- const returnTo=lastStop;
- const life=swapPage(-2);
+ // A stage exit sets a one-shot gate. Menus instead resume the last walk.
+ const returnTo=returnGate,spot=returnTo<0?islandSpot:null;
+ returnGate=-1;
+ const life=swapPage(-2),festive=all()&&!trial;
  const atlas='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>';
  const focus='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>';
  app.innerHTML=`<section class="archipelago">
@@ -651,13 +684,43 @@ function island(){
  <div id="joy" hidden><span></span></div>
  <div class="mapFoot"><button id="album">${icon(0)} ${all()?"一束四季":"花材 "+seasons.filter((_,i)=>got(i)).length+" / 4"}</button>
  <div id="walkHint">點選關卡，或帶柴犬四處走走</div><button id="goNear" hidden></button>
+ ${festive&&!progress.foundGift?'<button id="treePath">✦ 前往聖誕樹</button>':""}
  <button id="mapView" aria-label="切換全島視角">${atlas} 全島</button></div>
  </section>`;
  const canvas=$("#island"),surf=ShibaWorld.surface(canvas,908000),labels=[...document.querySelectorAll(".spot")];
  const frame=$(".archipelago"),view=$("#mapView"),keys=new Set(),pos=new THREE.Vector3();
- let width=0,height=0,state,ax=0,az=Island.spawn,dest=null,auto=-1,elapsed=0,phase=0,raf,last=0,dir=0,drag=null,near=-1,settled=0;
+ let width=0,height=0,state,ax=spot?.ax??0,az=spot?.az??Island.spawn,dest=null,auto=-1,elapsed=0,phase=0,raf,last=0,dir=spot?.dir??0,drag=null,near=-1,settled=0;
  let mode="start",readyAt=0;
- const halfWidths=[];
+ const halfWidths=[],treePath=$("#treePath");
+ if(treePath){
+  $("#walkHint").hidden=true;
+  treePath.onclick=walkToTree
+ }
+ function walkToTree(){
+  if(!state?.parcel)return;
+  cancel();auto=-2;dest=pathTo(...state.parcel.approach);
+  if(!reduced)setView("follow")
+ }
+ function discover(){
+  cancel();dest=null;auto=-1;
+  if(treePath)treePath.hidden=true;
+  $("#walkHint").hidden=near>=0;
+  chord([523,659,784,1047,1319,1568],.13);
+  showBox(`${celebration()}<div class="presentArt" aria-hidden="true">
+   <svg viewBox="0 0 220 165" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="110" cy="148" rx="87" ry="10" fill="#10213e"/>
+    <path fill="#fff3cf" d="M40 30q0 13 10 13-10 0-10 14 0-14-10-14 10 0 10-13M177 67q0 10 9 10-9 0-9 11 0-11-9-11 9 0 9-10M172 10q-5 17 13 18a13 13 0 1 1-13-18"/>
+    <path fill="#bd3753" stroke="#ffe2a1" stroke-width="2.6" d="M62 83h96v60q0 5-5 5H67q-5 0-5-5z"/>
+    <path fill="#ee5d63" stroke="#ffdda0" stroke-width="2.6" d="M56 62h108v26H56z"/>
+    <path fill="#ffcf77" d="M100 63h20v85h-20z"/>
+    <path stroke="#ffdc82" stroke-width="8" d="M109 59C65 5 45 65 109 59C160 1 172 68 109 59Z"/>
+    <path stroke="#ffe7a3" stroke-width="4" d="M106 59Q94 92 78 100M113 59q10 29 29 34"/>
+    <path stroke="#ffc66f" stroke-width="3" d="M56 71h108M107 25V10M75 28l-7-9M144 25l9-8"/>
+   </svg></div>
+   <h2 id="modal-title">發現禮物！！</h2>
+   <button type="button" class="cta" id="keepGift" data-close>收下禮物</button>`,"present",false);
+  $("#keepGift").onclick=()=>{progress.foundGift=true;save()}
+ }
  function projectLabels(){
   const {cam,sites,player}=state;
   const px=pos.copy(player.root.position).project(cam).x,py=pos.y;
@@ -679,9 +742,10 @@ function island(){
  function size(){
   const r=canvas.getBoundingClientRect();if(!r.width||!r.height||r.width===width&&r.height===height)return;
   width=r.width;height=r.height;
+  const first=!state;
   if(state)state.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
-  surf.resize(width,height);state=Island.build(width,height);
-  if(returnTo>=0&&near<0&&elapsed===0){
+  surf.resize(width,height);state=Island.build(width,height,festive);
+  if(returnTo>=0&&first){
    const [sx,sz]=state.sites[returnTo];ax=sx/state.X;az=sz/state.Z
   }
   if(!state.can(ax*state.X,az*state.Z)){ax=0;az=Island.spawn}
@@ -689,7 +753,7 @@ function island(){
   state.player.root.position.set(x,Island.altitude(x,z,state.Z),z);
   state.view(x,z,mode);labels.forEach((b,i)=>halfWidths[i]=b.offsetWidth/2);
   projectLabels();
-  dest=auto>=0?pathTo(...state.sites[auto]):null
+  dest=auto===-2&&state.parcel?pathTo(...state.parcel.approach):auto>=0?pathTo(...state.sites[auto]):null
  }
  function pathTo(tx,tz){return Island.route(state,[ax*state.X,az*state.Z],[tx,tz])}
  function walk(i){
@@ -705,7 +769,7 @@ function island(){
   view.innerHTML=full?focus+" 跟隨":atlas+" 全島";
   readyAt=elapsed+1.38
  }
- if(reduced)setView("all");else if(returnTo>=0)setView("follow");
+ if(reduced)setView("all");else if(returnTo>=0)setView("follow");else if(spot)setView(spot.mode);
  view.onclick=()=>{setView(mode==="all"?"follow":"all");tone(784,.109)};
  labels.forEach((b,i)=>b.onclick=()=>walk(i));
  $("#goNear").onclick=()=>enter(near);
@@ -720,10 +784,17 @@ function island(){
    surf.resize(width,height,moving?383000:908000)
   }
   const dt=last?Math.min(.106,(time-last)/1000):0;last=time;elapsed+=dt;
-  const {X,Z,player,can}=state,down=(a,b)=>keys.has(a)||keys.has(b)?1:0;
+  const {X,Z,player,can,parcel}=state,down=(a,b)=>keys.has(a)||keys.has(b)?1:0;
   let u=down("ArrowRight","KeyD")-down("ArrowLeft","KeyA"),v=down("ArrowDown","KeyS")-down("ArrowUp","KeyW");
   let x=ax*X,z=az*Z,step=dt*7.3;
   if(drag?.active){u=drag.u;v=drag.v}
+  if(auto===-2&&parcel)step=dt*ShibaWorld.clamp(Math.hypot(x-parcel.x,z-parcel.z)*1.19,2.7,7.3);
+  if(parcel?.arrival!=null){
+   // Pause on the approach so even the short walk from the ski gate is visible.
+   cancel();auto=-1;dest=null;u=v=0;
+   const a=Math.atan2(parcel.x-x,parcel.z-z)-dir;
+   dir+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12)
+  }
   if(u||v){auto=-1;dest=null}
   const guided=!!dest?.length;
   if(guided){
@@ -748,15 +819,28 @@ function island(){
   player.walk(phase,walked>.0001,elapsed);
   state.view(x,z,mode,reduced?1:dt);
   if(!reduced){state.animate(elapsed);state.paws(x,z,dir,elapsed,phase)}
+  const seeking=treePath&&!progress.foundGift;
   const nearest=state.sites.findIndex(([sx,sz])=>Math.hypot(x-sx,z-sz)<1.604);
   if(nearest!==near){
    near=nearest;
    labels.forEach((b,i)=>b.classList.toggle("near",i===near));
-   $("#goNear").hidden=near<0;$("#walkHint").hidden=near>=0;
+   $("#goNear").hidden=near<0;$("#walkHint").hidden=near>=0||!!seeking;
    if(near>=0)$("#goNear").textContent=(got(near)?"重玩":"進入")+seasons[near].name.replace("柴柴","")
   }
   projectLabels();
   surf.render(state.scene,state.cam);
+  // Only a physical approach can trigger the surprise. Returning from a
+  // game, opening a menu, resizing or tapping the tree cannot trigger it.
+  if(seeking){
+   if(walked>.0001&&Math.hypot(x-parcel.x,z-parcel.z)<1.65){
+    cancel();auto=-1;dest=null;parcel.arrival=elapsed;readyAt=elapsed+1;
+    if(!reduced)setView("follow")
+   }
+   if(parcel.arrival!=null){
+    if(reduced||elapsed-parcel.arrival>=.56){parcel.arrival=null;discover()}
+    return
+   }
+  }
   if(!dest?.length&&auto>=0){
    if(near!==auto)auto=-1;
    else{settled+=dt;if(settled>.2)enter(auto)}
@@ -781,6 +865,12 @@ function island(){
    const rect=canvas.getBoundingClientRect(),xx=2*(e.clientX-rect.left)/width-1,yy=1-2*(e.clientY-rect.top)/height;
    const ray=new THREE.Raycaster();ray.setFromCamera({x:xx,y:yy},state.cam);
    const p=new THREE.Vector3();ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p);
+   if(state.parcel&&!progress.foundGift){
+    const {x,z}=state.parcel;
+    if(Math.hypot(p.x-x,p.z-z+.56)<1.4||Math.hypot(p.x-.453*state.X,p.z-.217*state.Z)<1.49){
+     walkToTree();return
+    }
+   }
    dest=pathTo(p.x,p.z);auto=state.sites.findIndex(([x,z])=>Math.hypot(p.x-x,p.z-z)<1.535);settled=0
   }
   cancel()
@@ -793,5 +883,8 @@ function island(){
  });
  listen(window,"keyup",e=>keys.delete(e.code));listen(window,"blur",cancel);
  const obs=new ResizeObserver(size);obs.observe(canvas);size();raf=requestAnimationFrame(update);
- life.cleanup=()=>{cancelAnimationFrame(raf);obs.disconnect();if(state)surf.dispose(state.scene)}
+ life.cleanup=()=>{
+  cancelAnimationFrame(raf);obs.disconnect();
+  if(state){islandSpot={ax,az,dir,mode};surf.dispose(state.scene)}
+ }
 }

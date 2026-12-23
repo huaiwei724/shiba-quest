@@ -69,17 +69,19 @@ const Sweet=(()=>{
  }
  function resolve(board,pair=null,tap=null,preview=false){
   const lines=new Map(),a=board.slice(),clear=new Set(),created=new Map(),fired=new Map(),todo=[],letters=[],converted=new Map();
-  // Each flight ends a wave. Its landing triggers the following wave before gravity resumes.
+  // Reserve a hit once. A struck power stays on the board until its own
+  // wave, so the player can see what lit it before the next blast.
   const waves=[],pending=[],targets=new Set();
   function nextWave(){
-   const w={clear:new Set(),lines:[],fired:new Map(),flights:[],landings:[]};
+   const w={clear:new Set(),armed:new Set(),lines:[],fired:new Map(),flights:[],landings:[]};
    waves.push(w);return w
   }
   let wave=nextWave();
   function mark(i){
    if(!inside(i)||created.has(i)||clear.has(i))return;
-   clear.add(i);wave.clear.add(i);
-   if(type(a[i])&&!fired.has(i))todo.push(i)
+   clear.add(i);
+   if(type(a[i])&&!fired.has(i)){wave.armed.add(i);todo.push(i)}
+   else wave.clear.add(i)
   }
   function fire(i,power){
    fired.set(i,power);wave.fired.set(i,power)
@@ -135,7 +137,7 @@ const Sweet=(()=>{
     if(effect){
      // A neutral arrow has no underlying hue. Use the most plentiful colour.
      const hue=majority();
-     fired.delete(other);wave.fired.delete(other);todo.push(other);
+     fired.delete(other);wave.fired.delete(other);wave.clear.delete(other);wave.armed.add(other);todo.push(other);
      for(const k of cells)if(color(a[k])===hue){
       if(!type(a[k]))a[k]=powerValue((k+y(k))%2?COL:ROW);
       mark(k)
@@ -163,23 +165,35 @@ const Sweet=(()=>{
    }
    for(const group of groups)group.cells.forEach(mark)
   }
+  // Resolve breadth first. Sibling arrows run together, while the hearts
+  // they hit and any further tools wait for the preceding sweep to finish.
   while(todo.length){
-   while(todo.length){
-    const n=todo.pop();if(fired.has(n))continue;
-    const t=type(a[n]);fire(n,t);
-    if(t===ROW||t===COL)line(n,t);
-    else if(t===BOMB)heartCells(n).forEach(mark);
-    else if(t===BALL)burst(majority());
-    else if(t===PROP){pending.push(n);cross(n).forEach(mark)}
+   const batch=todo.splice(0);
+   if(pair&&(p===PROP||q===PROP))batch.sort((k,l)=>(type(a[l])===PROP)-(type(a[k])===PROP));
+   while(batch.length){
+    if(wave.clear.size||wave.fired.size||wave.landings.length||wave===waves[0]&&created.size)wave=nextWave();
+    const kind=v=>v===COL?ROW:v;
+    const family=kind(type(a[batch[0]]));
+    for(let b=0;b<batch.length;){
+     const n=batch[b],t=type(a[n]);
+     if(kind(t)!==family){b++;continue}
+     batch.splice(b,1);
+     wave.armed.delete(n);wave.clear.add(n);fire(n,t);
+     if(t===ROW||t===COL)line(n,t);
+     else if(t===BOMB)heartCells(n).forEach(mark);
+     else if(t===BALL)burst(majority());
+     else if(t===PROP){pending.push(n);cross(n).forEach(mark)}
+    }
+    if(pending.length){
+     const launch=wave;wave=nextWave();
+     for(const from of pending){
+      const to=destination(from);targets.add(to);
+      launch.flights.push({from,to});wave.landings.push(to);
+      cross(to).forEach(mark)
+     }
+     pending.length=0
+    }
    }
-   if(!pending.length)break;
-   const launch=wave;wave=nextWave();
-   for(const from of pending){
-    const to=destination(from);targets.add(to);
-    launch.flights.push({from,to});wave.landings.push(to);
-    cross(to).forEach(mark)
-   }
-   pending.length=0
   }
   if(!letters.length&&targets.size)letters.push("螺旋槳起飛！");
   return {clear,created,fired,converted,lines:[...lines.values()],waves,text:letters[0]||""}
@@ -304,5 +318,6 @@ const Sweet=(()=>{
   }
   return {changed,drops}
  }
- return {N,H,CELLS,ROW,COL,BOMB,BALL,PROP,inside,cells,hearts,columns,mask,type,color,canTap,cross,adj,swap,patterns,resolve,move,valid,fresh,remix,fall,heartCells}
+ const dropTime=rows=>154+74*Math.sqrt(rows);
+ return {dropTime,N,H,CELLS,ROW,COL,BOMB,BALL,PROP,inside,cells,hearts,columns,mask,type,color,canTap,cross,adj,swap,patterns,resolve,move,valid,fresh,remix,fall,heartCells}
 })();

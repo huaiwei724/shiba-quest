@@ -9,7 +9,7 @@ function spring(field,life){
  const arena=$(".playSurface"),canvas=$("#sugar"),grid=$(".candyGrid"),tiles=Array.from(grid.children);
  const controls=Array.from(arena.querySelectorAll(".candyAction")),scene=document.createElement("canvas"),photo=new Image();
  const was=got(0),claim=$("#cashOut");
- const s={board:Sweet.fresh(),selected:-1,hint:null,points:0,total:0,need:5,silver:16,gold:30,timer:"3:30",targetName:"收集",target:0,amount:0,goal:22,notice:"",playing:false,sound:progress.sound,fever:false};
+ const s={board:Sweet.fresh(),selected:-1,hint:null,points:0,total:0,need:5,silver:16,gold:30,timer:"3:30",targetName:"收集",target:0,amount:0,goal:22,notice:"",playing:false,sound:audible(),fever:false};
  const colors=["紅","綠","黃","藍"],names=["糖","橫向箭頭，點按清除整橫排","直向箭頭，點按清除整直排","愛心炸彈","彩球","螺旋槳，點按起飛"];
  let L,c,fx,step,frame,press,prev=0,remaining=210000,msgTime=0,silent=0,dirty=true,chain=0,queued=null,held=null;
  function repaint(){
@@ -69,25 +69,27 @@ function spring(field,life){
  }
  function clear(result){
   chain++;
-  let n=0;
-  if(s.target<4){for(const i of result.clear)if(Sweet.color(s.board[i])===s.target)n++}
-  else for(const p of result.fired.values())if(s.target===30?p===3:p===1||p===2)n++;
-  const base=result.clear.size*10+result.fired.size*45+result.created.size*70+result.converted.size*25;
-  s.points+=base*Math.min(6,chain)*(s.fever?2:1);
-  s.amount+=n;
-  if(s.amount>=s.goal){
-   s.total++;s.points+=s.fever?1000:500;order();
+  const fever=s.fever,multiplier=Math.min(6,chain)*(fever?2:1);
+  if(result.text||chain>1||result.clear.size>20)say(result.text||(chain>1?chain+" 連鎖！":"大爆發！"));
+  tone(392*Math.pow(1.123,Math.min(chain,9)),.24);
+  // Update the counter as each visible hit finishes. As before, an entire
+  // board clear counts towards one order, even when it triggers more tools.
+  function credit(w){
+   if(s.target<4){for(const i of w.clear)if(Sweet.color(s.board[i])===s.target)s.amount++}
+   else for(const p of w.fired.values())if(s.target===30?p===3:p===1||p===2)s.amount++;
+   s.amount=Math.min(s.amount,s.goal);
+   s.points+=(w.clear.size*10+w.fired.size*45+w.created.size*70+w.converted.size*25)*multiplier
+  }
+  function settleOrder(){
+   if(s.amount<s.goal)return;
+   s.total++;s.points+=fever?1000:500;order();
    if(s.total>=s.need){
     progress.stamps|=1;progress.best0=Math.max(progress.best0||0,s.points);save();
     claim.hidden=false;
     if(s.total===s.need)toast("★ 洋牡丹已收下！下一顆星 16 單")
    }
-   say(s.total===s.need?"第一顆星！洋牡丹入手":"訂單完成！＋"+(s.fever?1000:500));
+   say(s.total===s.need?"第一顆星！洋牡丹入手":"訂單完成！＋"+(fever?1000:500));
    chord([784,988,1175],.07)
-  }else{
-   if(result.text||chain>1||result.clear.size>20)say(result.text||(chain>1?chain+" 連鎖！":"大爆發！"));
-   tone(392*Math.pow(1.123,Math.min(chain,9)),.24);
-   if(result.fired.size)tone(165,.48)
   }
   const gone=new Set(),formed=new Map();
   function playWave(index){
@@ -102,23 +104,26 @@ function spring(field,life){
      sweep.set(k,Math.min(sweep.get(k)??1,when))
     }
    }
-   const ms=current.converted.size?575:wave.fired.size>5?720:wave.lines.length?645:
-    wave.flights.length?236:wave.fired.size?435:wave.landings.length?226:current.created.size?245:164;
+   if(wave.lines.length)chord([523,784],.085);
+   else if(!current.converted.size&&[...wave.fired.values()].includes(Sweet.BOMB))chord([262,196,131],.055);
+   else if(wave.landings.length)tone(1047,.19);
+   const ms=current.converted.size?685:wave.lines.length?770:wave.flights.length?295:
+    wave.fired.size>3?700:wave.fired.size?540:wave.landings.length?293:current.created.size?315:223;
    animate({type:"clear",result:current,chain,sweep,gone,formed},ms,()=>{
-    if(!wave.flights.length){refill();return}
+    credit(current);
+    if(index+1===result.waves.length){settleOrder();refill();return}
     for(const k of wave.clear)gone.add(k);
     for(const [k,v] of current.created)formed.set(k,v);
+    if(!wave.flights.length){playWave(index+1);return}
     chord([523,659,880],.05);
-    animate({type:"fly",flights:wave.flights,gone,formed},index?430:561,()=>{
-     tone(1047,.19);playWave(index+1)
-    })
+    animate({type:"fly",flights:wave.flights,gone,formed},605,()=>playWave(index+1))
    })
   }
   function refill(){
    const {changed}=Sweet.fall(s.board,result,chain,s.fever);
    if(result.converted.size)say("點一顆愛心，連鎖引爆！",3300);
    const travel=Math.max(1,...changed.values());
-   animate({type:"fall",changed,travel},152+Math.sqrt(travel)*58,()=>{
+   animate({type:"fall",changed,travel},Sweet.dropTime(travel)+38,()=>{
     const follow=Sweet.resolve(s.board);
     if(follow.clear.size)clear(follow);else rest()
    })
@@ -204,8 +209,13 @@ function spring(field,life){
  }
  claim.onclick=finish;
  controls[0].onclick=pause;controls[1].onclick=hint;controls[2].onclick=help;
- controls[3].onclick=()=>{music.click();s.sound=progress.sound;controls[3].setAttribute("aria-pressed",s.sound);dirty=true};
- controls[3].setAttribute("aria-pressed",s.sound);
+ controls[3].onclick=()=>music.click();
+ function syncSound(){
+  s.sound=audible();controls[3].setAttribute("aria-pressed",s.sound);
+  controls[3].setAttribute("aria-label",s.sound?"關閉音樂":"開啟音樂");dirty=true
+ }
+ document.addEventListener("soundchange",syncSound,{signal:life.signal});
+ syncSound();
  document.addEventListener("keydown",e=>{
   if(e.key.toLowerCase()==="p"&&!e.repeat){if(popup.open&&popup.dataset.kind==="pause")popup.close();else pause()}
  },{signal:life.signal});
@@ -230,7 +240,7 @@ function spring(field,life){
     if(sec<=30&&!s.fever){s.fever=true;say("最後 30 秒・雙倍分數",2050);chord([880,988,1319])}
    }
    if(fx){
-    const pace=fx.type==="fly"||fx.sweep?.size?1+Math.min(.26,chain*.045):1+Math.min(.56,Math.max(0,chain-1)*.15);
+    const pace=1+Math.min(.12,Math.max(0,chain-2)*.03);
     fx.p=Math.min(1,fx.p+dt*pace/fx.ms);dirty=true;
     if(fx.p===1){fx=null;step()}
    }

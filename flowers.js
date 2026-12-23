@@ -140,7 +140,7 @@ function final(){
      <div class="studioScroller">
       <div id="specimens">
        <div class="flowerFilters">${["全部","主花","配花","葉材"].map((n,i)=>`<button data-group="${i-1}">${n}</button>`).join("")}<span id="stemCount"></span></div>
-       <div class="flowerGrid">${catalog.filter(s=>s.id<18||unlocked(s.id===18?0:3)).map(s=>`<button data-add="${s.id}" aria-label="加入${s.name}">${thumb(s.id)}<span>${s.name}</span>${s.id<4?`<i>${"春夏秋冬"[s.id]}</i>`:""}</button>`).join("")}</div>
+       <div class="flowerGrid">${[...catalog.slice(0,4),catalog[20],...catalog.slice(4,20)].filter(s=>s.id===20||s.id<18||unlocked(s.id===18?0:3)).map(s=>`<button data-add="${s.id}" aria-label="加入${s.name}">${thumb(s.id)}<span>${s.id===20?"雪之戀":s.name}</span>${s.id<4?`<i>${"春夏秋冬"[s.id]}</i>`:""}</button>`).join("")}</div>
       </div>
       <div id="tuning" hidden>
        ${sliders.map(([key,name,a,b],i)=>`<label><span>${name}</span><input type="range" data-field="${key}" min="${a}" max="${b}" step="${i>3?1:.01}"><output></output></label>`).join("")}
@@ -159,7 +159,7 @@ function final(){
        <h3>挑戰限定 <small>點選查看取得方式</small></h3>
        <div id="bonusItems">${challenges.map((q,i)=>`<button class="${unlocked(i)?"earned":"locked"}" data-bonus="${i}">${["✿","❧","♥","✿","❧","★"][i]} ${q[2]}</button>`).join("")}</div>
        <h3 id="sampleTitle">花型範例</h3>
-       <div class="arrangements">${["一束四季","三角玫瑰","聖誕花束"].map((n,i)=>`<button data-set="${i}"><span style="background-position:${i*50}% 50%"></span>${n}</button>`).join("")}</div>
+       <div class="arrangements">${["雪之戀","一束四季","三角玫瑰","聖誕花束"].map((n,i)=>`<button data-set="${[5,0,1,2][i]}"><span style="background-position:${i*100/3}% 50%"></span>${n}</button>`).join("")}</div>
        <button id="fourSeasons" data-set="4">用四季花材開始</button>
        <button id="clearStems" data-set="3">從空花器開始</button>
       </div>
@@ -497,7 +497,7 @@ function final(){
  <div class="desc"><p>點一種花材加入花束，拖曳花朵就能移動。也可以選「定位」，再點想插的位置。</p>
  <p>拖曳空白處轉動花束。用正面調高低，用俯視排前後。花朵擋住視線時，按「旋轉」就能在任何位置轉動。</p>
  <p>點花名清單找出被遮住的枝條。選色後，到「調整」改變花朵大小、傾斜和朝向。也能在俯視小圖指定花莖的插點。</p>
- <p>「包裝」裡可以換花型，或從四季帶回的四枝花材開始。完成海灘賽和滑雪的分區挑戰，就能拿到限定花材、緞帶和吊牌。綁好緞帶後，點信封抽出聖誕卡。作品會留在這台裝置。</p></div><button class="cta" data-close>知道了</button>`,"help");
+ <p>「包裝」裡可以選「雪之戀」搭配玫瑰和繡球花，或從四季帶回的四枝花材開始。完成海灘賽和滑雪的分區挑戰，就能拿到限定花材、緞帶和吊牌。綁好緞帶後，點信封抽出聖誕卡。作品會留在這台裝置。</p></div><button class="cta" data-close>知道了</button>`,"help");
  function bind(bound){
   model.bound=bound;tab=0;touched=false;
   stage.fit(model);view(0,.235);sync();remember()

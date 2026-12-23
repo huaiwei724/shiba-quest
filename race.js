@@ -46,11 +46,16 @@ const Coast=(()=>{
   ShibaWorld.steer(r,dt);
   r.m+=r.speed*dt;r.phase+=dt*r.speed*1.46;
   if(r.ball){r.ball.time+=dt;if(r.ball.time>2.38)r.ball=null}
+  // Stay in shot for a lap and a half. After that, chasing fades out
+  // smoothly and the final sprint runs entirely at each dog's own pace.
+  const fade=clamp((r.m-1.5*LAP)/(.418*LAP),0,1);
+  const racing=1-fade**3;
   for(const [i,d] of r.dogs.entries()){
    const gap=d.m-r.m,was=d.x;
-   let goal=13.07+i*.11+sin(r.t*1.43+i*5)*.55+sin(r.t*.6+i)*.56;
-   // Keep the pack competitive until the final sprint.
-   if(END-r.m>130)goal-=clamp((gap-6)*.201,-3.65,3.4);
+   const cruise=11.62+i*.19+.42*sin(r.t*1.43+i*5)+.31*sin(r.t*.6+i);
+   const slot=5.7+4.9*sin(r.t*.51+i*tau/3)+1.28*sin(r.t*1.18+i);
+   const target=clamp(r.speed+clamp((slot-gap)*.98,-5.2,7.9),9.1,25.5);
+   let goal=cruise+(target-cruise)*racing;
    let lateral=3.27*sin(r.t*.5+i*2.17)+.57*cos(r.t*1.8+i);
    if(d.chase>0&&r.ball){
     d.chase-=dt;goal=d.chase>1.5?14:6.2;

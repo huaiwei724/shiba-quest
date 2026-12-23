@@ -551,32 +551,31 @@ const Memories=(()=>{
     }
    }
    inkBranch(t);
-   const cuddle=end?ramp(u,.29,.92):profile?pulse(u,.08,1.32,.52):0;
+   const cuddle=end?ramp(u,.29,.92):0;
    for(const cat of [true,false]){
     const phase=cat?1.4:0,dir=cat?-1:1,breathe=sin(t*3.13+phase);
-    const k=back?(cat?1.07:1):(profile?2.59:2.28);
-    const x=320-dir*(back?68:profile?171:145),y=back?(cat?392:409):(cat?254:281);
+    const k=back?(cat?1.07:1):(profile?2.02:2.18);
+    const x=320-dir*(back?68:profile?162:152),y=back?(cat?392:409):(cat?254:281);
     layer(x,y,k*dir,0,()=>{
      if(back&&cat)layer(0,0,-1,0,()=>inkTail(true,t),1);
      layer(0,breathe*1.42,1,0,()=>inkRobe(cat,t,back),1-breathe*.007);
      if(back&&!cat)inkTail(false,t);
-     const turn=back?.1+.28*sin(t*1.24+phase):profile?.89+.05*cuddle:
+     const turn=back?.1+.28*sin(t*1.24+phase):profile?.29-.21*ramp(u,.22,.7):
       .11+.3*ramp(u,cat?.44:.75,.76);
      const angle=back?.13*cuddle+.035*sin(t*2+phase):
-      profile?(cat?.059:-.089)+.02*sin(5*t+phase):
+      profile?-.18+.047*sin(4*t+phase):
       -.1+.076*sin(u*3+phase);
      const blink=back?0:pulse(u,cat?.93:.43,(cat?.93:.43)+.137,.077);
-     const shut=profile?max(blink,pulse(u,cat?.81:.64,1.29,.21)):blink;
+     const shut=profile&&!cat?max(blink,pulse(u,.79,1.13,.15)):blink;
      const dx=(back?3.4*sin(t*1.5+phase):profile?0:1.4*sin(u*3+phase))+(back?9:4.15)*cuddle;
-     const dy=breathe*1.9+(profile?(cat?2.5:-2.5)*cuddle:-2.6*sin(u*2.32+phase));
-     layer(dx,dy,1,angle,()=>inkHead(cat,t,turn,shut,profile?0:.82,back,flash))
+     const dy=breathe*1.9-2.6*sin(u*2.32+phase);
+     layer(dx,dy,1,angle,()=>inkHead(cat,t,turn,shut,profile?.94:.82,back,flash))
     },k)
    }
    if(profile){
-    const a=pulse(u,.22,1.32,.38);
-    if(a>.01)heart(324,147-22*a,1.34*a,.11*sin(u*5),"#ff7964");
-    const land=ramp(u,0,.51),fly=ramp(u,1.02,.75);
-    layer(181+133*land+234*fly,107+162*land-283*fly+sin(8*u),.81,1.72*land+6.02*fly,()=>{
+    // One drifting blossom lands on her ear before the breeze carries it up.
+    const land=ramp(u,0,.55),fly=ramp(u,1.04,.77);
+    layer(74+138*land+225*fly,34+130*land-199*fly+sin(8*u),1.22,1.72*land+6.02*fly,()=>{
      shape("M2 12Q-14 0-6-11L-2-8L0-12Q15-6 2 12","#ffb7b1","#ed8a8e",1.25);
      arc("#fff3d6",1.43,2,9,6,1,0,-8)
     })

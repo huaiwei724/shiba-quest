@@ -325,8 +325,10 @@ const ShibaWorld=(()=>{
   }
   for(const button of buttons){
    const dir=+button.dataset.turn;
+   button.oncontextmenu=button.onselectstart=e=>e.preventDefault();
    button.onpointerdown=e=>{
     if(!enabled()||e.button!==0)return;
+    if(e.cancelable)e.preventDefault();
     down(dir);held.set(e.pointerId,dir);axis();button.setPointerCapture(e.pointerId)
    };
    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{held.delete(e.pointerId);axis()};

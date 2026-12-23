@@ -15,8 +15,9 @@ const Botany=(()=>{
   ["小玫瑰",0,.49,1],["鬱金香",0,.46,0],["百合",0,.82,5],["向日葵",0,.78,4],
   ["銀蓮花",1,.56,5],["波斯菊",1,.54,0],["小雛菊",1,.4,5],["滿天星",1,.68,5],
   ["薰衣草",1,.73,6],["冬青果",1,.57,2],["尤加利",2,.83,3],["玫瑰葉",2,.89,0],
-  ["小蒼蘭",1,.7,4],["蕨葉",2,.94,4],["八重櫻",1,.51,0],["聖誕紅",0,.81,2]
- ].map(([name,group,r,index],id)=>({id,name,group,r,color:(group===2?leaves:wheel)[index]}));
+  ["小蒼蘭",1,.7,4],["蕨葉",2,.94,4],["八重櫻",1,.51,0],["聖誕紅",0,.81,2],
+  ["雪之戀玫瑰",0,.68,"#fff7ef"]
+ ].map(([name,group,r,index],id)=>({id,name,group,r,color:typeof index==="string"?index:(group===2?leaves:wheel)[index]}));
  const baseColors=new Map();
  function rgb(c){
   if(typeof c!=="string")return c;
@@ -91,10 +92,12 @@ const Botany=(()=>{
  // Rounded flowers have overlapping cupped petals. The folds at their free
  // edges are independent from the narrower, upright petals near the centre.
  function cup(b,id,c){
-  const tulip=id===5,rose=id===4;
-  const rings=tulip?[3,3]:rose?[6,6,5,4,4,3,3]:[10,10,9,9,8,8,7,6,5,4,4];
+  const tulip=id===5,snow=id===20,rose=id===4||snow;
+  const rings=tulip?[3,3]:snow?[7,7,6,6,5,5,4,4,3]:rose?[6,6,5,4,4,3,3]:[10,10,9,9,8,8,7,6,5,4,4];
   rings.forEach((count,j)=>{
    const k=j/(rings.length-1);
+   // A soft pink throat under ivory, reflexed outer petals.
+   const pigment=snow?rgb(c).clone().lerp(rgb("#f299ad"),.50*k*k):c;
    for(let i=0;i<count;i++){
     const a=tau*i/count+j*(tulip?PI/3:2.4)+.04*sin(i*37+j);
     const width=(rose?5.25:4.45)/count,r=tulip?.84-.16*k:1-.91*k;
@@ -102,14 +105,14 @@ const Botany=(()=>{
     const noise=sin(j*17+i*27);
     b.surface(tulip?16:12,tulip?12:7,(u,v)=>{
      const s=2*u-1,e=sin(v*PI),end=v**4;
-     const curl=rose?.17:.07;
+     const curl=snow?.235:rose?.17:.07;
      const angle=a+s*width*(.74+.26*v)+v*(rose?.49:.13)+s*.071*e;
      const h=top+.048*cos(angle*5+k)+(rose?.12:.06)*noise-(tulip?.38:rose?.21:.135)*s*s+.037*sin(7*s+a*19)+.014*sin(15*s+j);
      const rad=r*(.135+v*.77+e*(tulip?.39:.23+.13*k)+end*(curl*(1-k)*cos(s*PI)+s*.063))*(1+noise*.046+.056*sin(angle*3+1.4*k)*v);
      const y=(tulip?-.83:-.41)*(1-v)+v*h+.05*(1-k)*e-.062*s*s*e;
      const l=(.12+.88*v)*(.79+.21*cos(a+1.1)+.06*noise+.04*sin(14*s))*(1-.44*k);
      const light=(.005+.06*v**3+.22*v**14)*(1-.69*k)*(.8+.17*cos(s*6));
-     b.point(rad*cos(angle),y,rad*sin(angle),c,l,light)
+     b.point(rad*cos(angle),y,rad*sin(angle),pigment,l,light)
     })
    }
   });
@@ -251,7 +254,7 @@ const Botany=(()=>{
     b.leaf(V(0,k*.116,0),V(r*sin(a),.13*k-.093*cos(i*4),r*cos(a)),r*.31,k?c:"#34704a",a+PI/2)
    }
    for(let j=0;j<8;j++)b.dot(V(.118*sin(j*.786),.353+.035*sin(j*2),.118*cos(j*.786)),.071,j%3?"#f7c955":"#abad40")
-  }else if(id===0||id===4||id===5)cup(b,id,c);
+  }else if(id===0||id===4||id===5||id===20)cup(b,id,c);
   else if(id===1||id===3||id>10)spray(b,id,c);
   else rays(b,id,c)
  }
@@ -397,6 +400,26 @@ const Botany=(()=>{
    obj.primary=27;
    return obj
   }
+  if(which===5){
+   obj.paper=paper[2];obj.ribbon=ribbons[4];
+   add(3,-1.44,3.94,-.69,1,1.14);add(14,1.42,4.11,-.68,3,1.11);
+   add(14,.31,4.28,-1.27,0,1.17);
+   for(const j of [-1,1]){
+    add(15,j*1.98,2.69,-.06,0,.93);add(14,j*1.47,2.12,.92,3,.97,1.25,j*1.18);
+    add(11,j*1.63,3.5,.36,5,.9,.84,j*.82);
+    add(11,j*.56,2.33,1.28,5,.69,1.16,j*.69);
+    add(20,j*1.04,3.95,-.29,undefined,.96,.53,j*.78);
+    add(20,j*1.37,2.44,.72,undefined,.88,1.11,j*.98);
+    add(1,j*1.13,3.17,.34,j===1?"#bca7e1":"#8abce8",1.04,.94,j*.91);
+    add(20,j*.8,2.91,-1.35,undefined,1,.93,j*2.57)
+   }
+   add(1,.07,3.86,-.28,"#c8d7fa",.94,.38,.12);
+   add(15,-.32,1.97,1.48,2,.82,1.23,-.17);
+   add(1,.39,2.23,1.24,"#99bbeb",.85,1.37,.55);
+   add(20,-.19,3.09,1.14,undefined,1.14,1.08,-.21);
+   obj.primary=items.length-1;
+   return obj
+  }
   const winter=which===2;
   if(winter){obj.paper=paper[7];obj.ribbon=ribbons[2]}
   add(3,-1.49,3.87,-.75,winter?5:2,1.15);
@@ -424,7 +447,7 @@ const Botany=(()=>{
   return obj
  }
  function restore(data){
-  if(!data)return starter();
+  if(!data)return starter(5);
   const fresh=starter();
   if(data.version!==3||!Array.isArray(data.stems)){
    // Import the four stems and ribbon from a pre-3D save.
